@@ -241,7 +241,7 @@ TestCase {
     compare(rows.length, 96)
     compare(rows[0].value, "00:00")
     compare(rows[37].label, "09:15")
-    compare(Logic.timeChoices("12h", "")[52].label, "01:00 PM")
+    compare(Logic.timeChoices("12h", "")[52].label, "1:00 PM")
   }
 
   function test_an_off_grid_time_is_slotted_in() {

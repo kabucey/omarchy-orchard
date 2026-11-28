@@ -5721,6 +5721,10 @@ Panel {
                     readonly property var column: Logic.blockColumn(
                       modelData, railBody.width - root.hourGutter,
                       root.slotGap * 2, Style.space(112))
+                    // Where a card drawn over this one begins; text stops short of it.
+                    readonly property real coveredFrom: Logic.coveredFrom(
+                      modelData, root.dayBlocks, railBody.width - root.hourGutter,
+                      root.slotGap * 2, Style.space(112))
                     readonly property color cardColor:
                       root.colorOf(modelData.event)
                     readonly property color cardFill:
@@ -5735,7 +5739,9 @@ Panel {
                     height: box.height
                     radius: Style.cornerRadius > 0 ? Style.cornerRadius : Style.space(3)
                     color: cardFill
-                    border.width: 0
+                    // A later lane gets a panel-colored edge so it reads against the card below.
+                    border.width: modelData.lane > 0 ? 1 : 0
+                    border.color: Color.popups.background
                     z: index
                     // Where it is moving from, while it moves.
                     opacity: root.isMoving(modelData.event) ? 0.4 : 1
@@ -5760,6 +5766,7 @@ Panel {
                       anchors.bottomMargin: anchors.topMargin
                       anchors.leftMargin: Style.spacing.xs + Style.space(5)
                       anchors.rightMargin: Style.spacing.xs
+                        + Math.max(0, parent.width - coveredFrom)
                       spacing: 0
                       clip: true
 
@@ -6228,6 +6235,9 @@ Panel {
                           root.dayWindow)
                         readonly property var column: Logic.blockColumn(
                           modelData, weekDay.width - 4, root.slotGap)
+                        // Where a card drawn over this one begins; text stops short of it.
+                        readonly property real coveredFrom: Logic.coveredFrom(
+                          modelData, weekDay.blocks, weekDay.width - 4, root.slotGap)
                         readonly property color cardColor:
                           root.colorOf(modelData.event)
                         readonly property color cardFill:
@@ -6243,7 +6253,9 @@ Panel {
                         radius: Style.cornerRadius > 0 ? Style.cornerRadius
                                                        : Style.space(3)
                         color: cardFill
-                        border.width: 0
+                        // A later lane gets a panel-colored edge so it reads against the card below.
+                        border.width: modelData.lane > 0 ? 1 : 0
+                        border.color: Color.popups.background
                         z: index
                         // Where it is moving from, while it moves.
                         opacity: root.isMoving(modelData.event) ? 0.4 : 1
@@ -6268,6 +6280,7 @@ Panel {
                           anchors.bottomMargin: anchors.topMargin
                           anchors.leftMargin: Style.spacing.xs + Style.space(5)
                           anchors.rightMargin: Style.spacing.xs
+                        + Math.max(0, parent.width - coveredFrom)
                           spacing: 0
                           clip: true
 

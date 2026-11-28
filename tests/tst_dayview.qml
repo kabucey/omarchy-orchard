@@ -13,15 +13,16 @@ TestCase {
              end: "2026-09-20T" + to + ":00-05:00" }
   }
 
-  function test_hour_labels_are_one_width() {
+  function test_hour_labels_have_no_leading_zero() {
     var twelve = Logic.hourLabels("12h")
     compare(twelve.length, 24)
     compare(twelve[0], "12 AM")
-    compare(twelve[1], "01 AM")
+    compare(twelve[1], "1 AM")
     compare(twelve[12], "12 PM")
-    compare(twelve[13], "01 PM")
+    compare(twelve[13], "1 PM")
     compare(twelve[23], "11 PM")
-    for (var i = 0; i < 24; i++) compare(twelve[i].length, twelve[0].length)
+    for (var i = 0; i < 24; i++) verify(twelve[i].charAt(0) !== "0")
+    compare(twelve[7], "7 AM")
   }
 
   function test_hour_labels_24h() {

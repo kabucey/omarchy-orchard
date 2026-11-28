@@ -825,9 +825,8 @@ function weekdayLabels(weekStartDay, width) {
   return labels
 }
 
-// "09:00 PM" or "21:00". Always two digits and always the minutes, including
-// on the hour: a column of times reads as a column when every one of them is
-// the same width.
+// "9:00 PM" or "21:00". 12-hour hours carry no leading zero (as on the Mac);
+// 24-hour times stay zero-padded. Always the minutes, including on the hour.
 function formatTime(value, timeFormat) {
   var clock = timeOf(value)
   if (!clock) return ""
@@ -837,7 +836,7 @@ function formatTime(value, timeFormat) {
   var suffix = hour < 12 ? "AM" : "PM"
   var shown = hour % 12
   if (shown === 0) shown = 12
-  return pad(shown, 2) + ":" + minute + " " + suffix
+  return shown + ":" + minute + " " + suffix
 }
 
 function formatRange(event, timeFormat) {
@@ -951,15 +950,16 @@ function refreshLabel(minutes) {
 // These are the same fixed rings as Omarchy's clock plugin. Their order is
 // user-visible: right-click advances one entry, and custom/alternate formats
 // are appended after the built-in choices without moving them around.
-var CLOCK_FORMATS = [
-  "dddd HH:mm",
-  "dddd h:mm AP",
-  "HH:mm",
-  "h:mm AP",
-  "ddd d MMM HH:mm",
-  "ddd d MMM h:mm AP",
-  "d MMMM 'W'ww yyyy",
-  "yyyy-MM-dd HH:mm"
+var CLOCK_PRESETS = [
+  { label: "Weekday, 24-hour", format: "dddd HH:mm" },
+  { label: "Weekday, 12-hour", format: "dddd h:mm AP" },
+  { label: "Time only, 24-hour", format: "HH:mm" },
+  { label: "Time only, 12-hour", format: "h:mm AP" },
+  { label: "Short date, 24-hour", format: "ddd d MMM HH:mm" },
+  { label: "Short date, 12-hour", format: "ddd d MMM h:mm AP" },
+  { label: "ISO week date", format: "d MMMM 'W'ww yyyy" },
+  { label: "ISO date and time", format: "yyyy-MM-dd HH:mm" },
+  { label: "Mac style, 12-hour", format: "ddd MMM d h:mm AP" }
 ]
 
 var VERTICAL_CLOCK_FORMATS = [
@@ -969,19 +969,9 @@ var VERTICAL_CLOCK_FORMATS = [
   "HH\nmm"
 ]
 
-var CLOCK_PRESET_LABELS = [
-  "Weekday, 24-hour",
-  "Weekday, 12-hour",
-  "Time only, 24-hour",
-  "Time only, 12-hour",
-  "Short date, 24-hour",
-  "Short date, 12-hour",
-  "ISO week date",
-  "ISO date and time"
-]
-
 function clockFormats(vertical) {
-  return vertical ? VERTICAL_CLOCK_FORMATS.slice() : CLOCK_FORMATS.slice()
+  if (vertical) return VERTICAL_CLOCK_FORMATS.slice()
+  return CLOCK_PRESETS.map(function (preset) { return preset.format })
 }
 
 function clockFormatRing(configured, configuredAlt, presets) {
@@ -1022,16 +1012,15 @@ function statusSettingsNeedOverlay(startRevision, currentRevision,
 }
 
 function clockPresets() {
-  var presets = []
-  for (var i = 0; i < CLOCK_FORMATS.length; i++)
-    presets.push({ label: CLOCK_PRESET_LABELS[i], format: CLOCK_FORMATS[i] })
-  return presets
+  return CLOCK_PRESETS.map(function (preset) {
+    return { label: preset.label, format: preset.format }
+  })
 }
 
 // Which preset a stored format is, or -1 when it is one the person typed.
 function clockPresetIndex(format) {
-  for (var i = 0; i < CLOCK_FORMATS.length; i++)
-    if (CLOCK_FORMATS[i] === format) return i
+  for (var i = 0; i < CLOCK_PRESETS.length; i++)
+    if (CLOCK_PRESETS[i].format === format) return i
   return -1
 }
 
@@ -1072,7 +1061,7 @@ var SETTING_DEFAULTS = {
   defaultView: "month",
   showWeekNumbers: false,
   refreshMinutes: 15,
-  format: CLOCK_FORMATS[0],
+  format: CLOCK_PRESETS[0].format,
   formatAlt: "d MMMM 'W'ww yyyy",
   verticalFormat: VERTICAL_CLOCK_FORMATS[0],
   verticalFormatAlt: "dd\nMMM\n'W'ww\n''yy",
@@ -1276,14 +1265,13 @@ function inWindow(block, win) {
   return block.endMinute > w.startMinute && block.startMinute < w.endMinute
 }
 
-// The rail down the side. Padded like `formatTime`, so a column of hours has
-// one width and does not shuffle left and right between 9 and 10.
+// The rail down the side. 12-hour labels have no leading zero ("7 AM").
 function hourLabels(timeFormat) {
   var out = []
   for (var h = 0; h < 24; h++) {
     if (timeFormat === "24h") { out.push(pad(h, 2) + ":00"); continue }
     var twelve = h % 12 === 0 ? 12 : h % 12
-    out.push(pad(twelve, 2) + " " + (h < 12 ? "AM" : "PM"))
+    out.push(twelve + " " + (h < 12 ? "AM" : "PM"))
   }
   return out
 }
@@ -1337,6 +1325,26 @@ function blockColumn(block, width, gap, minimumWidth) {
     x: Math.round(x),
     width: Math.max(1, Math.round(usable - x))
   }
+}
+
+// Where a block's text must stop. A later-drawn block that overlaps it in time
+// and starts to its right is painted over it, so the title would otherwise run
+// under that card's edge. Returns the x, relative to the block's own left edge,
+// where the nearest such card begins, or the block's full width if none does.
+function coveredFrom(block, blocks, width, gap, minimumWidth) {
+  var own = blockColumn(block, width, gap, minimumWidth)
+  var limit = own.width
+  var seen = false
+  for (var i = 0; i < (blocks || []).length; i++) {
+    var other = blocks[i]
+    if (other === block) { seen = true; continue }
+    if (!seen) continue   // drawn earlier, so it sits underneath
+    if (other.startMinute >= block.endMinute
+        || other.endMinute <= block.startMinute) continue
+    var at = blockColumn(other, width, gap, minimumWidth).x - own.x
+    if (at > 0 && at < limit) limit = at
+  }
+  return limit
 }
 
 // The minute the rail should be scrolled to for a given hour, so a view can
@@ -3360,4 +3368,14 @@ function contactsStatusLine(enabled, count, error) {
   if (count === 0) return "No contacts with an email address found in iCloud "
                         + "\u2014 type addresses instead."
   return count === 1 ? "1 contact available" : count + " contacts available"
+}
+
+// The error line for a sync where some calendars or whole accounts failed.
+// Labels with the calendar name, else the account, else no prefix.
+function syncFailureText(failed) {
+  if (!failed || !failed.length) return ""
+  var f = failed[0]
+  var label = f.name || f.account || ""
+  var text = f.error || "failed"
+  return label ? label + ": " + text : text
 }

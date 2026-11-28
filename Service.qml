@@ -888,7 +888,7 @@ QtObject {
       }
       // Per-calendar errors do not stop the others; surface the first.
       var failed = (payload.calendars || []).filter(function (c) { return c.ok === false })
-      root.error = failed.length ? (failed[0].name + ": " + (failed[0].error || "failed")) : ""
+      root.error = Logic.syncFailureText(failed)
       root.lastSync = Date.now()
       var moved = (payload.calendars || []).some(function (c) {
         return c.added || c.changed || c.removedCount

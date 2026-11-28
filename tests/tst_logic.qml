@@ -808,20 +808,33 @@ TestCase {
 
   // ----------------------------------------------------------- formatting
 
-  // Every time is the same width, so a column of them lines up: two-digit
-  // hour, minutes always shown even on the hour.
-  function test_format_time_12h_is_always_the_same_width() {
-    compare(Logic.formatTime("2026-09-22T08:00:00-05:00", "12h"), "08:00 AM")
-    compare(Logic.formatTime("2026-09-22T08:30:00-05:00", "12h"), "08:30 AM")
-    compare(Logic.formatTime("2026-09-22T13:00:00-05:00", "12h"), "01:00 PM")
-    compare(Logic.formatTime("2026-09-22T21:00:00-05:00", "12h"), "09:00 PM")
+  // 12-hour hours have no leading zero; minutes always shown even on the hour.
+  function test_format_time_12h_has_no_leading_zero() {
+    compare(Logic.formatTime("2026-09-22T08:00:00-05:00", "12h"), "8:00 AM")
+    compare(Logic.formatTime("2026-09-22T08:30:00-05:00", "12h"), "8:30 AM")
+    compare(Logic.formatTime("2026-09-22T13:00:00-05:00", "12h"), "1:00 PM")
+    compare(Logic.formatTime("2026-09-22T21:00:00-05:00", "12h"), "9:00 PM")
   }
 
-  function test_every_12h_time_is_eight_characters() {
+  function test_12h_time_never_starts_with_zero_and_24h_stays_padded() {
     for (var h = 0; h < 24; h++) {
       var iso = "2026-09-22T" + (h < 10 ? "0" + h : h) + ":05:00-05:00"
-      compare(Logic.formatTime(iso, "12h").length, 8, "wrong width at hour " + h)
+      verify(Logic.formatTime(iso, "12h").charAt(0) !== "0", "padded at hour " + h)
     }
+    compare(Logic.formatTime("2026-09-22T07:00:00-05:00", "24h"), "07:00")
+    compare(Logic.hourLabels("24h")[7], "07:00")
+    compare(Logic.hourLabels("12h")[7], "7 AM")
+    compare(Logic.formatRange({ start: "2026-09-22T13:00:00-05:00",
+                                end: "2026-09-22T16:00:00-05:00" }, "12h"),
+            "1:00 PM – 4:00 PM")
+  }
+
+  function test_sync_failure_text() {
+    compare(Logic.syncFailureText([]), "")
+    compare(Logic.syncFailureText([{ name: "Work", account: "a@x", error: "boom" }]), "Work: boom")
+    compare(Logic.syncFailureText([{ account: "a@x", error: "boom" }]), "a@x: boom")
+    compare(Logic.syncFailureText([{ error: "boom" }]), "boom")
+    compare(Logic.syncFailureText([{ name: "Work" }]), "Work: failed")
   }
 
   function test_format_time_handles_noon_and_midnight() {
@@ -839,7 +852,7 @@ TestCase {
     compare(Logic.formatRange(allDay("B", "2026-09-22", "2026-09-23"), "12h"), "All day")
     compare(Logic.formatRange(
       timed("S", "2026-09-22T08:00:00-05:00", "2026-09-22T09:00:00-05:00"), "12h"),
-      "08:00 AM – 09:00 AM")
+      "8:00 AM – 9:00 AM")
   }
 
   function test_weekday_labels_follow_week_start() {

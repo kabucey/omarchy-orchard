@@ -23,7 +23,7 @@ TestCase {
     var lines = Logic.eventWhen(
       timed("2026-09-20T13:00:00-05:00", "2026-09-20T18:00:00-05:00"), "12h")
     compare(lines[0], "Sunday, September 20, 2026")
-    compare(lines[1], "01:00 PM – 06:00 PM")
+    compare(lines[1], "1:00 PM – 6:00 PM")
   }
 
   function test_when_honours_the_time_format() {
@@ -50,7 +50,7 @@ TestCase {
     var lines = Logic.eventWhen(
       timed("2026-09-20T22:00:00-05:00", "2026-09-21T02:00:00-05:00"), "12h")
     compare(lines[0], "Sunday, September 20, 2026 – Monday, September 21, 2026")
-    compare(lines[1], "10:00 PM – 02:00 AM")
+    compare(lines[1], "10:00 PM – 2:00 AM")
   }
 
   function test_when_of_nothing() {

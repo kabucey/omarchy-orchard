@@ -51,11 +51,22 @@ TestCase {
     compare(Logic.clockFormats(false), [
       "dddd HH:mm", "dddd h:mm AP", "HH:mm", "h:mm AP",
       "ddd d MMM HH:mm", "ddd d MMM h:mm AP",
-      "d MMMM 'W'ww yyyy", "yyyy-MM-dd HH:mm"
+      "d MMMM 'W'ww yyyy", "yyyy-MM-dd HH:mm",
+      "ddd MMM d h:mm AP"
     ])
     compare(Logic.clockFormats(true), [
       "HH\n—\nmm", "h\n—\nmm\nAP", "dd\nMMM\n'W'ww\n''yy", "HH\nmm"
     ])
+  }
+
+  function test_mac_style_face_reads_like_the_mac_menu_bar() {
+    var presets = Logic.clockPresets()
+    var index = Logic.clockPresetIndex("ddd MMM d h:mm AP")
+    verify(index >= 0)
+    var mac = presets[index]
+    compare(mac.label, "Mac style, 12-hour")
+    compare(Qt.formatDateTime(new Date(2026, 10, 28, 10, 34), mac.format), "Sat Nov 28 10:34 AM")
+    compare(Qt.formatDateTime(new Date(2026, 11, 5, 21, 7), mac.format), "Sat Dec 5 9:07 PM")
   }
 
   function test_custom_and_alternate_formats_follow_presets_once() {
@@ -135,7 +146,7 @@ TestCase {
     compare(starts.length, 24)
     compare(starts[0].value, "0")
     compare(starts[0].label, "12 AM")
-    compare(starts[9].label, "09 AM")
+    compare(starts[9].label, "9 AM")
 
     var ends = Logic.dayEndOptions()
     compare(ends.length, 24)
