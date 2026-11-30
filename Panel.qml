@@ -5739,9 +5739,7 @@ Panel {
                     height: box.height
                     radius: Style.cornerRadius > 0 ? Style.cornerRadius : Style.space(3)
                     color: cardFill
-                    // A later lane gets a panel-colored edge so it reads against the card below.
-                    border.width: modelData.lane > 0 ? 1 : 0
-                    border.color: Color.popups.background
+                    border.width: 0
                     z: index
                     // Where it is moving from, while it moves.
                     opacity: root.isMoving(modelData.event) ? 0.4 : 1
@@ -6253,9 +6251,7 @@ Panel {
                         radius: Style.cornerRadius > 0 ? Style.cornerRadius
                                                        : Style.space(3)
                         color: cardFill
-                        // A later lane gets a panel-colored edge so it reads against the card below.
-                        border.width: modelData.lane > 0 ? 1 : 0
-                        border.color: Color.popups.background
+                        border.width: 0
                         z: index
                         // Where it is moving from, while it moves.
                         opacity: root.isMoving(modelData.event) ? 0.4 : 1
